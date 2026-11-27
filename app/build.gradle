@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.abusanad.hayahwaqeiya'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.abusanad.hayahwaqeiya'   // لا يتغير أبداً بعد أول نشر
+        minSdk 24
+        targetSdk 36
+        versionCode 24          // زِده 1 مع كل تحديث ترفعه لقوقل بلاي
+        versionName '6.1'      // رقم إصدار اللعبة اللي يشوفه اللاعب
+    }
+
+    // the release key: the same one every time, or a phone with the game on it refuses the update
+    def ksFile = rootProject.file('keystore/keystore.properties')
+    def ks = new Properties()
+    if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+    signingConfigs {
+        release {
+            if (ksFile.exists()) {
+                storeFile file(ks['storeFile'])
+                storePassword ks['storePassword']
+                keyAlias ks['keyAlias']
+                keyPassword ks['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
