@@ -1161,3 +1161,26 @@ body.land .menu .panel-card, body.land .menu > div { max-width: min(640px, 90vw)
   body.land .tool, body.land .tool.small { height: 34px; }
 }
 
+
+/* ---------- 6.3: defence ---------- */
+body:not(.defon) .pick-tabs [data-cat="def"] { display: none; }
+.raid-bar {
+  position: fixed; top: calc(var(--hudb) + 8px); left: 50%; transform: translateX(-50%); z-index: 23;
+  padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(240, 194, 127, 0.7);
+  background: rgba(60, 38, 14, 0.9); color: #ffe2a8; font: 700 13px Cairo, sans-serif; white-space: nowrap;
+  max-width: calc(100vw - 150px); overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.raid-bar.fight { background: rgba(120, 24, 18, 0.92); border-color: #ff8a70; color: #fff; animation: raidPulse 1.4s ease-in-out infinite; }
+@keyframes raidPulse { 50% { box-shadow: 0 0 0 6px rgba(255, 90, 60, 0.18), 0 4px 14px rgba(0, 0, 0, 0.35); } }
+body.land .raid-bar { left: calc((100vw - var(--rail) - 20px) / 2); }
+body.fp .raid-bar { top: calc(var(--sa-t) + 10px); }
+.df-vs { display: flex; align-items: center; justify-content: space-around; gap: 8px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); margin: 6px 0; }
+.df-vs div { display: grid; text-align: center; }
+.df-vs b { font-size: 22px; }
+.df-vs small { font-size: 11px; color: var(--muted); }
+.df-vs i { font-style: normal; color: var(--muted); font-size: 12px; }
+.df-vs.ok div:first-child b { color: #7fd69a; }
+.df-vs.mid div:first-child b { color: #f0c27f; }
+.df-vs.low div:first-child b { color: #f0a08a; }
+.df-last { font-size: 12px; color: var(--muted); }

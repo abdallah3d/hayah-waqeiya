@@ -7,7 +7,8 @@ import path from 'node:path';
 const root = path.dirname(new URL(import.meta.url).pathname);
 const out = path.join(root, 'dist');
 fs.mkdirSync(out, { recursive: true });
-const src = fs.readFileSync(path.join(root, 'src/game.js'), 'utf8');
+// 6.3: the defence mode lives in its own file and goes in at its marker, inside the game's scope
+const src = fs.readFileSync(path.join(root, 'src/game.js'), 'utf8').replace('/*__DEFENSE__*/', () => fs.readFileSync(path.join(root, 'src/defense.js'), 'utf8'));
 const res = await transform(src, { minify: !process.env.NOMIN, target: 'es2020', charset: 'utf8', legalComments: 'none' });
 const js = res.code.replace(/<\/script/gi, '<\\/script');
 const fonts = fs.readFileSync(path.join(root, 'src/fonts.css'), 'utf8');

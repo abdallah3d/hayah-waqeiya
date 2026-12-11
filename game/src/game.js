@@ -24575,6 +24575,7 @@ void main() {
       }
       reset(t = "مدينتي") {
         ((this.name = t),
+          (this.def = null),
           (this.road = new Uint8Array(ye * cn)),
           (this.walk = new Uint8Array(ye * cn)),
           (this.occ = new Int32Array(ye * cn).fill(-1)),
@@ -25041,6 +25042,7 @@ void main() {
         return o;
       }
       refreshFront(t) {
+        if (B[t.type].noRoad) return void (t.connected = !0);
         let e = this.findFront(t.type, t.x, t.z),
           n = t.connected;
         (e ? ((t.front = { x: e.x, z: e.z }), (t.dir = e.d), (t.connected = e.connected)) : (t.connected = !1),
@@ -25680,6 +25682,7 @@ void main() {
               "الكورنيش ينبني جنب البحيرة بس",
           };
         let r = this.findFront(t, e, n);
+        if (s.noRoad && (!r || !r.connected)) r = { x: e, z: n, d: 0, connected: !0 };
         return r
           ? r.connected
             ? this.money < this.firstPay(t)
@@ -25706,6 +25709,7 @@ void main() {
       }
       place(t, e, n, s = {}) {
         let r = s.free ? { ok: !0, front: this.findFront(t, e, n) } : this.checkPlace(t, e, n);
+        r.ok && B[t].noRoad && (!r.front || !r.front.connected) && (r = { ...r, front: { x: e, z: n, d: 0, connected: !0 } });
         if (!r.ok || !r.front) return null;
         let o = B[t],
           a = {
@@ -25718,7 +25722,7 @@ void main() {
             front: { x: r.front.x, z: r.front.z },
             dir: r.front.d,
             connected: r.front.connected,
-            stage: s.stage != null ? s.stage : 0,
+            stage: s.stage != null ? s.stage : B[t].instant ? 4 : 0,
             prog: s.prog || 0,
             res: s.res || 0,
             happy: 0,
@@ -25847,6 +25851,7 @@ void main() {
             o.upg && (a.up = [o.upg.to, o.upg.stage, Math.round(o.upg.prog * 1e3) / 1e3, o.upg.time, o.upg.repair ? 1 : 0, o.upg.gov || 0]),
             o.burnt && (a.bt = 1),
             o.due > 0 && (a.mg = [o.due, o.part, o.hold ? 1 : 0]),
+            o.sp && (a.sp = 1),
             o.pv && (a.pv = o.pv),
             o.quiet && (a.qt = 1),
             s.push(a));
@@ -25890,6 +25895,7 @@ void main() {
           crew: this.crew.map((o) => [Math.round(o.xp), o.lv, o.jobs]),
           hands: this.hands.slice(),
           gov: { ...this.gov },
+          def: this.def ? JSON.parse(JSON.stringify(this.def)) : null,
           buffs: this.buffs.filter((o) => o.until > this.simTime),
           inc: this.incStats,
           scenario: this.scenario,
@@ -25976,7 +25982,7 @@ void main() {
           for (let f of this.footprint(l.t, l.x, l.z))
             (!this.owns(f.x, f.z) || this.road[this.idx(f.x, f.z)] || this.occ[this.idx(f.x, f.z)] >= 0 || this.isRampAt(f.x, f.z)) &&
               (c = !1);
-          if (!c || !this.findFront(l.t, l.x, l.z)) continue;
+          if (!c || (!B[l.t].noRoad && !this.findFront(l.t, l.x, l.z))) continue;
           let h = l.up ? { to: l.up[0], stage: l.up[1], prog: l.up[2], time: l.up[3], repair: !!l.up[4] } : null;
           h && typeof l.up[5] == "string" && (h.gov = l.up[5]);
           let d = this.place(l.t, l.x, l.z, { free: !0, stage: l.s, prog: l.p, res: l.r, seq: l.q, seed: l.sd, lv: l.lv || 1, upg: h });
@@ -25984,6 +25990,7 @@ void main() {
             d && Array.isArray(l.mg) && ((d.due = l.mg[0] | 0), (d.part = Math.max(0, Number(l.mg[1]) || 0)), (d.hold = !!l.mg[2])),
             d && l.pv && ((d.pv = l.pv | 0), (d.paid = 0)),
             d && l.qt && (d.quiet = 1),
+            d && l.sp && (d.sp = 1),
             d && l.bt && d.stage >= 4 ? ((d.burnt = 1), (d.res = 0)) : d && h && h.repair && (d.upg = null));
         }
         ((this.gems = t.gems ?? tm), t.mayor && Object.assign(this.mayor, t.mayor));
@@ -25997,6 +26004,7 @@ void main() {
           ((this.mayor.skills = n),
           (this.mayor.sg = Math.max(0, Math.min(this.mayor.sg | 0, this.skillEarned()))),
           (this.gov = { city: !1, ind: !1, floor: Er.start, n: 0, spent: 0 }),
+          (this.def = HwDef.clean(t.def)),
           t.gov && typeof t.gov == "object")
         ) {
           let l = t.gov;
@@ -39528,7 +39536,7 @@ void main() {
           (this.badges = new Map()),
           (this.infoSel = null),
           (this.night = -1),
-          (z("ver").textContent = "6.2"
+          (z("ver").textContent = "6.3"
             .replace(/\d/g, (l) => "٠١٢٣٤٥٦٧٨٩"[l])
             .replace(".", "٫")),
           this.el.net.setAttribute("dir", "ltr"),
@@ -39766,6 +39774,7 @@ void main() {
           }),
           z("ordBtn").addEventListener("click", () => this.h.openOrders()),
           z("civBtn").addEventListener("click", () => this.h.openCivic()),
+          z("raidBar").addEventListener("click", () => this.h.raidLook()),
           (this.el.civic = z("civic")),
           this.el.civic.addEventListener("click", (l) => {
             if (l.target === this.el.civic || l.target.closest("[data-close]")) {
@@ -39826,6 +39835,11 @@ void main() {
             let h = l.target.closest("[data-notify]");
             if (h) {
               this.h.setNotify(h.dataset.notify);
+              return;
+            }
+            let df = l.target.closest("[data-def]");
+            if (df) {
+              (this.h.setDefense(df.dataset.def === "on"), this.defState(df.dataset.def === "on"));
               return;
             }
             let d = l.target.closest("[data-diff]");
@@ -40169,6 +40183,17 @@ void main() {
       }
       setSaveState(t) {
         z("saveState").textContent = t;
+      }
+      defState(t) {
+        for (let e of this.el.settings.querySelectorAll("[data-def]")) e.classList.toggle("on", (e.dataset.def === "on") === !!t);
+        document.body.classList.toggle("defon", !!t);
+      }
+      // 6.3: the raid bar under the top row: the warning, then the fight (tap it to see them)
+      raidBar(t) {
+        let e = z("raidBar");
+        if (!e) return;
+        let n = t ? t.text : "";
+        (e.hidden !== !t && (e.hidden = !t), t && e.textContent !== n && (e.textContent = n), e.classList.toggle("fight", !!(t && t.fight)));
       }
       qualityHint(t) {
         let e = z("qHint");
@@ -40871,7 +40896,8 @@ void main() {
           (s += "</div>"));
         let r = (o, a) =>
           `<div class="cv-sec"><h3>${o}</h3><div class="cv-led"><span>الدخل</span><b class="pos">${M(a.inc)}</b><span>المصاريف</span><b>${M(a.up)}</b><span>أقساط القرض</span><b>${M(a.loan)}</b><span>الصافي</span><b class="${a.net < 0 ? "neg" : "pos"}">${n(a.net)}</b></div></div>`;
-        ((s += r(`هذا الأسبوع (من يوم ${M(t.week.day)})`, {
+        (t.defHtml && (s += t.defHtml),
+          (s += r(`هذا الأسبوع (من يوم ${M(t.week.day)})`, {
           ...t.week,
           net: t.week.inc - t.week.up - t.week.loan,
         })),
@@ -41588,6 +41614,8 @@ void main() {
                 ? (l += `<dl class="kv"><dt>وظائف</dt><dd>${M(ii(t))}</dd><dt>مصاريف التشغيل</dt><dd>${M(Zc(t))} ريال بالساعة</dd></dl>`)
                 : n.legend
                   ? (l += `<dl class="kv"><dt>وظائف</dt><dd>${M(ii(t))}</dd><dt>زوار وسياحة</dt><dd>حوالي ${M(n.tourism)} ريال بالساعة</dd></dl>`)
+                  : n.def
+                    ? (l += Hdf.info(t))
                   : n.kind === "svc" || n.kind === "civic"
                     ? (l += `<dl class="kv"><dt>يغطي</dt><dd>${M(t.covers || 0)} سكن داخل الدائرة</dd><dt>مسافة التغطية</dt><dd>${M(jc(t))} مربعات</dd><dt>وظائف</dt><dd>${M(ii(t))}</dd><dt>مصاريف التشغيل</dt><dd>${M(Zc(t))} ريال بالساعة</dd></dl>`)
                     : (l += `<dl class="kv"><dt>وظائف</dt><dd>${M(ii(t))}</dd><dt>سكان قريبين</dt><dd>${M(t.customers || 0)}</dd><dt>يغطي التسوّق</dt><dd>${M(t.covers || 0)} سكن</dd></dl>`);
@@ -41975,6 +42003,7 @@ void main() {
         let n = e.skill("crew") ? 1.15 : 1,
           s = e.skill("train"),
           r = t
+            .slice(0, e.crew.length)
             .map((o, a) => {
               let l = e.crew[a],
                 c = l.lv >= Ss,
@@ -41982,7 +42011,7 @@ void main() {
                 d = Math.round(((1 + Bc * (l.lv - 1)) * n - 1) * 100);
               return `<div class="crew"><span class="dot" style="--c:${Mn[a].helmet}"></span>
         <div class="crew-main"><div class="crew-top"><button type="button" class="link" data-act="worker" data-i="${a}">${rt(Mn[a].name)}</button><span class="crew-lv">م${M(l.lv)} \xB7 ${rt(Hc[l.lv])}</span></div>
-        <span class="crew-st">${rt(Mn[a].title)}: ${rt(o.status || "")}</span>
+        <span class="crew-st">${rt(Mn[a].title)}: ${rt(o.status || "")}${e.hands && e.hands[a] > 1 ? ` \xB7 ومعه ${e.hands[a] === 2 ? "واحد" : M(e.hands[a] - 1)} يشتغلون بمواقع ثانية` : ""}</span>
         <span class="crew-bar"><i style="width:${c ? 100 : Math.round((l.xp / h) * 100)}%"></i></span>
         <span class="crew-sub">${c ? "أعلى مستوى" : `${M(Math.round(l.xp))} من ${M(h)} خبرة`}، ${d > 0 ? `أسرع ${M(d)}٪` : "سرعة عادية"}، أنجز ${M(l.jobs)} مرحلة</span></div></div>`;
             })
@@ -42266,6 +42295,7 @@ void main() {
   xn.shadowMap.type = Fo;
   xn.shadowMap.autoUpdate = !1;
   xn.shadowMap.needsUpdate = !0;
+  /*__DEFENSE__*/
   var Ne = new Na(),
     mn = new ti(42, 1, 0.3, 260);
   function gu() {
@@ -42412,6 +42442,8 @@ void main() {
     zn = new ff(w, Ie),
     sn = new cf(Ne, w, Ie, Ge),
     Jn = new pf(Ne, w, { econ: Ie, zoning: sn, cons: wi, mayor: lt });
+  var Hdf = new HwDef(Ne, w);
+  (w.on("loaded", () => Hdf.clear()), w.on("reset", () => Hdf.clear()), w.on("repaired", (i) => i && (i.raid = 0)));
   wi.friday = Jn;
   sn.offDuty = () => Jn.offDuty();
   Jn.cb = (i, t, e, n) => UA(i, t, e, n);
@@ -43602,10 +43634,20 @@ void main() {
       govDefs: Sr,
       floorMax: Er.max,
       wages: w.govWages(),
+      defHtml: Hdf.view(),
     };
   }
   function IA() {
     (Z.click(), Dn.compute(), C.civicView(yg()), C.open("civic"));
+  }
+  function HwLook() {
+    let i = Hdf.focus();
+    if (!i) {
+      let t = Hdf.st.dir, e = w.cityCenter(), n = e ? w.center(e) : { x: 0, z: 0 };
+      i = t === "n" ? { x: n.x, z: n.z - 10 } : t === "w" ? { x: n.x - 10, z: n.z } : { x: n.x + 10, z: n.z };
+    }
+    let t = Math.max(Math.min(Q.dist, 24), 16);
+    Q.flyTo(i.x + Math.sin(Q.yaw) * t * 0.22, i.z + Math.cos(Q.yaw) * t * 0.22, t);
   }
   function LA(i) {
     if (pt === "play") {
@@ -43641,6 +43683,10 @@ void main() {
                 `توظيفه بـ ${M(e.hire)} ريال، والرصيد ما يكفي`,
                 "warn",
               );
+      } else if (i === "raidtest") {
+        if (!Hdf.st.on) return void C.toast("شغّل وضع الدفاع من الإعدادات أول", "warn");
+        if (!Hdf.start(!0)) return void C.toast("ما فيه مباني يهجمون عليها للحين", "warn");
+        (C.close("civic"), HwLook());
       } else (i === "floor+" || i === "floor-") && w.govFloor(i === "floor+" ? 1 : -1);
       ((he = !0), C.civicView(yg()));
     }
@@ -44457,6 +44503,19 @@ void main() {
         ),
         on(!0));
     },
+    setDefense: (i) => {
+      let t = Hdf.setOn(i);
+      (Z.click(), (he = !0), C.defState(i));
+      if (aa()) return void C.toast("الغزاة ما يجون في المهمات، يجون في مدينتك الحرة بس", "tip");
+      C.toast(
+        i
+          ? `وضع الدفاع شغّال: أول هجوم ${t.next - w.day <= 1 ? "بكرة" : `بعد ${Dy(t.next - w.day)}`}. ابنِ أسوار وأبراج من تبويب «دفاع»`
+          : "قفلت وضع الدفاع: ما فيه غزاة",
+        i ? "good" : "tip",
+      );
+      i && ve("شغّلت وضع الدفاع: غزاة الصحراء بيهجمون كل كم يوم", "tip");
+    },
+    raidLook: () => HwLook(),
     setIncidents: (i) => {
       ((Ct.incidents = i), Pe.setPrefs(Ct), C.setSettings(Ct.quality, Ct.sound, i), Z.click());
       let t = aa();
@@ -45190,6 +45249,8 @@ void main() {
     (Z.place(), se(20));
     let t = B[an];
     Ur({ k: "build", id: i.id, label: t.name });
+    // 6.3: walls and traps stand at once, no crew needed; stay on the same tool to draw the next piece
+    if (t.instant) return void (Ge.dust(w.center(i).x, 0.1, w.center(i).z), (Hdf.dirty = !0), (he = !0), hr(), be("defwall", "السور والفخاخ تنبني على طول. كمّل ارسم قطعة جنب قطعة، وخل الطرق مداخل تحرسها الأبراج"));
     let e = [...w.buildings.values()].filter((n) => n.stage === 0 && n.worker < 0).length;
     (C.toast(
       e > 1
@@ -46795,7 +46856,7 @@ void main() {
         let r = w.smartHour(Mi.enabled);
         r && (ve("الصعوبة الذكية: " + sv(r), "tip"), C.setDiff(hg()));
       }
-      pt === "play" && (Mi.hourly(), zn.hourly(), sn.hourly(), Jn.hourly(), He.hourly());
+      pt === "play" && (Mi.hourly(), zn.hourly(), sn.hourly(), Jn.hourly(), He.hourly(), Hdf.hourly(e));
       let s = 0;
       for (let r of n) {
         if (s++ >= 2) break;
@@ -46814,7 +46875,8 @@ void main() {
       pt === "play" && (sn.update(i), Jn.update(i)),
       Tn.update(i, w.simTime, w.hour),
       pt === "play" && Mi.update(i),
-      lt.update(i, pt === "play" && Yt === "mayor", w.mayor.mode));
+      lt.update(i, pt === "play" && Yt === "mayor", w.mayor.mode),
+      pt === "play" && Hdf.update(i));
   }
   var sg = 0,
     rg = 0;
@@ -47003,7 +47065,7 @@ void main() {
           (x = Math.round(((g.stage - 1 + g.prog) / 3) * 100)));
       } else
         c.burnt
-          ? ((u = "warn"), (p = "محترق، المسه ورممه"))
+          ? ((u = "warn"), (p = c.raid ? "خرّبه الغزاة، المسه ورممه" : "محترق، المسه ورممه"))
           : c.stage >= 4
             ? ((u = "rib"),
               (p = "بانتظار افتتاح الرئيس"))
@@ -47264,7 +47326,9 @@ void main() {
         C.mayorCard(w.mayor.name, lt.rankName(), lt.statusText(), lt.progress().p, w.skillPoints(), (w.mayor.rank | 0) + 1),
         zn.check(lt),
         C.reqButton(zn.active().length),
-        C.civButton(w.stats.pop >= 20 || Dn.u.plants + Dn.u.pumps > 0 || !!w.civic.loan, Dn.u.noP + Dn.u.noW),
+        C.civButton(w.stats.pop >= 20 || Dn.u.plants + Dn.u.pumps > 0 || !!w.civic.loan || !!Hdf.st.on, Dn.u.noP + Dn.u.noW),
+        C.raidBar(Hdf.bar()),
+        Hdf.st.on !== Hdf.shown && ((Hdf.shown = Hdf.st.on), C.defState(Hdf.shown)),
         C.ordButton(He.st.list.length, He.readyCount(), He.producers().length > 0),
         Di.active && C.mapBarShow(!ct),
         (ig -= 0.25),
@@ -47352,6 +47416,7 @@ void main() {
   }
   window.__hw = {
     BT: B,
+    def: Hdf,
     world: w,
     cons: wi,
     traffic: Tn,
