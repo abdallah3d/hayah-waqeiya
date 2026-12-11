@@ -1,0 +1,11 @@
+import { open, newCity, checker } from './lib.mjs';
+const { b, p, errs } = await open();
+const { fails, check } = checker();
+await newCity(p);
+const r = await p.evaluate(() => ({ v: document.getElementById('ver') && document.getElementById('ver').textContent, money: __hw.world.money, keys: Object.keys(__hw).length }));
+check('the game starts and runs', r.money > 0 && r.keys > 20, r);
+await p.evaluate(() => __hw.fast(60)); await p.waitForTimeout(800);
+check('a minute of game time without errors', errs.length === 0, errs);
+await p.screenshot({ path: '/tmp/hw-smoke.png' });
+console.log(fails.length ? fails.length + ' FAILED' : 'all passed');
+await b.close(); process.exit(fails.length ? 1 : 0);

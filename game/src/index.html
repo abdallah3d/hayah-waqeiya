@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>حياة واقعية</title>
+<style>/*__FONTS__*//*__CSS__*/</style>
+</head>
+<body>
+<canvas id="scene" aria-label="مدينتك بالأبعاد الثلاثة"></canvas>
+<div id="vig" aria-hidden="true"></div>
+<div id="flatTags" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<header id="hud" hidden>
+  <div class="bar top" id="statsBar">
+    <button type="button" class="wcard mcard" id="mayorChip" data-mayor aria-label="رئيس المدينة">
+      <svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="rg" cx="20" cy="20" r="17.5"/><circle class="rf" id="mcBar" cx="20" cy="20" r="17.5" pathLength="100"/></svg>
+      <span class="mavatar" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></span>
+      <b class="wlv" id="mcLv"></b><b class="mpts" id="mcPts" hidden></b>
+      <span class="sr" id="mcName">رئيس المدينة</span><span class="sr" id="mcStatus"></span>
+    </button>
+    <button type="button" class="chip res" data-report aria-label="الفلوس، افتح تقرير المدينة">
+      <svg class="ico gold" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-coin"/></svg>
+      <span class="two"><b id="money" class="num"></b><span id="net" class="delta num"></span></span>
+    </button>
+    <button type="button" class="chip res" data-report aria-label="الجواهر">
+      <svg class="ico gem" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gem"/></svg>
+      <b id="gems" class="num"></b>
+    </button>
+    <button type="button" class="chip res" data-report aria-label="السكان والسعادة، افتح تقرير المدينة">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg>
+      <span class="two"><b id="pop" class="num"></b><span class="hap" id="hap"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-smile"/></svg><span id="happy" class="num"></span></span></span>
+    </button>
+    <button type="button" class="chip icon report-btn" data-report aria-label="تقرير المدينة"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg></button>
+  </div>
+  <div class="bar second">
+    <div id="workers" class="workers" aria-label="العمال"></div>
+    <button id="cityChip" class="chip time" type="button" aria-label="الوقت وسرعة اللعب" aria-expanded="false" aria-controls="speedPop">
+      <svg class="ico" id="dayIco" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>
+      <span class="two"><span id="clock" class="clock"></span><span id="dayN" class="dayn"></span></span>
+      <span class="spd" id="spdChip" aria-hidden="true"><svg viewBox="0 0 24 24"><use id="spdUse" href="#i-play"/></svg></span>
+    </button>
+  </div>
+  <div id="speedPop" class="speedpop" hidden>
+    <div class="sp-head"><b id="cityName" class="cname"></b><span id="spDay"></span></div>
+    <div class="speed" role="group" aria-label="سرعة الوقت">
+      <button type="button" data-speed="0"><svg viewBox="0 0 24 24"><use href="#i-pause"/></svg><span>وقّف</span></button>
+      <button type="button" data-speed="1"><svg viewBox="0 0 24 24"><use href="#i-play"/></svg><span>عادي</span></button>
+      <button type="button" data-speed="2"><svg viewBox="0 0 24 24"><use href="#i-ff"/></svg><span>×٢</span></button>
+      <button type="button" data-speed="4"><svg viewBox="0 0 24 24"><use href="#i-fff"/></svg><span>×٤</span></button>
+    </div>
+    <button type="button" class="sp-home" id="spHome"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hand"/></svg>رجّع الكاميرا لمدينتي</button>
+  </div>
+</header>
+<div id="crewTip" class="crewtip" hidden aria-live="polite"></div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<section id="picker" class="sheet picker" hidden aria-label="اختر مبنى">
+  <div id="confirm" class="confirm">
+    <div class="cf-text"><b id="cfTitle"></b><span id="cfSub"></span></div>
+    <button id="cfOk" type="button" class="btn gold" hidden>ابنِ</button>
+    <button id="cfNo" type="button" class="btn ghost" hidden>إلغاء</button>
+  </div>
+  <div id="pickTabs" class="pick-tabs" role="tablist" aria-label="أقسام البناء"></div>
+  <div id="pickerCards" class="cards"></div>
+</section>
+
+<section id="info" class="sheet info" hidden aria-live="polite"></section>
+
+<section id="roadBar" class="sheet roadbar" hidden aria-label="نوع الطريق">
+  <div class="seg rb-modes" role="group" aria-label="طريق أو جسر أو نفق">
+    <button type="button" data-rm="road"><svg viewBox="0 0 24 24"><use href="#i-road"/></svg>طريق</button>
+    <button type="button" data-rm="palm"><svg viewBox="0 0 24 24"><use href="#i-palm"/></svg>نخيل<svg class="lk" viewBox="0 0 24 24"><use href="#i-lock"/></svg></button>
+    <button type="button" data-rm="round"><svg viewBox="0 0 24 24"><use href="#i-round"/></svg>دوار<svg class="lk" viewBox="0 0 24 24"><use href="#i-lock"/></svg></button>
+    <button type="button" data-rm="walk"><svg viewBox="0 0 24 24"><use href="#i-walk"/></svg>ممشى</button>
+    <button type="button" data-rm="bridge"><svg viewBox="0 0 24 24"><use href="#i-bridge"/></svg>جسر<svg class="lk" viewBox="0 0 24 24"><use href="#i-lock"/></svg></button>
+    <button type="button" data-rm="tunnel"><svg viewBox="0 0 24 24"><use href="#i-tunnel"/></svg>نفق<svg class="lk" viewBox="0 0 24 24"><use href="#i-lock"/></svg></button>
+  </div>
+  <div class="rb-row"><span id="rbHint"></span><button type="button" id="rbOk" class="btn gold" hidden></button><button type="button" id="rbNo" class="btn ghost" hidden>إلغاء</button></div>
+</section>
+
+<div id="ghostBtns" class="gbtns" hidden><button type="button" id="gNo" class="gb no" aria-label="إلغاء">✕</button><button type="button" id="gOk" class="gb ok" aria-label="ابنِ هنا">✓</button></div>
+
+<section id="mapBar" class="sheet mapbar" hidden aria-label="خرائط المدينة">
+  <div class="mp-head"><b>خرائط المدينة</b><button type="button" class="x" id="mpClose" aria-label="إغلاق الخرائط">✕</button></div>
+  <div class="mp-chips" id="mpChips" role="tablist" aria-label="اختر الخريطة"></div>
+  <div class="mp-legend" id="mpLegend"></div>
+  <div class="mp-sum"><span id="mpSum"></span><button type="button" class="btn gold" id="mpAct" hidden></button></div>
+</section>
+
+<section id="mayorBar" class="sheet mayorbar" hidden aria-label="رئيس المدينة">
+  <div class="mb-head">
+    <span class="crest" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></span>
+    <div class="mb-title"><b id="mbName"></b><span id="mbRank"></span></div>
+    <button type="button" id="mbSkills" class="btn mb-skills" aria-label="مهارات الرئيس"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg>المهارات<b id="mbPts" hidden></b></button>
+    <button type="button" class="x" id="mbClose" aria-label="إغلاق">✕</button>
+  </div>
+  <div class="mb-prog"><span class="tr"><i id="mbBar"></i></span><span id="mbNext"></span></div>
+  <div class="seg mb-modes" role="group" aria-label="طريقة التحكم بالرئيس">
+    <button type="button" data-mm="tap">مشي باللمس</button>
+    <button type="button" data-mm="stick">عصا</button>
+    <button type="button" data-mm="car">السيارة</button>
+    <button type="button" data-mm="auto">يتجول</button>
+  </div>
+  <div class="mb-ctx"><span id="mbHint"></span><button type="button" id="mbAct" class="btn gold" hidden></button></div>
+</section>
+<div id="joy" class="joy" hidden aria-label="عصا التحكم"><div class="knob"></div></div>
+<div id="mayorTag" class="mtag" hidden></div>
+
+<nav id="toolbar" hidden aria-label="الأدوات">
+  <button type="button" class="tool" data-tool="view"><svg viewBox="0 0 24 24"><use href="#i-hand"/></svg><span>تحريك</span></button>
+  <button type="button" class="tool" data-tool="road"><svg viewBox="0 0 24 24"><use href="#i-road"/></svg><span>طريق</span></button>
+  <button type="button" class="tool" data-tool="build"><svg viewBox="0 0 24 24"><use href="#i-build"/></svg><span>بناء</span></button>
+  <button type="button" class="tool" data-tool="demolish"><svg viewBox="0 0 24 24"><use href="#i-bulldozer"/></svg><span>هدم</span></button>
+  <span class="sep" aria-hidden="true"></span>
+  <button type="button" class="tool small" id="btnMap" aria-label="خرائط المدينة" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-layers"/></svg><span>خرائط</span></button>
+  <button type="button" class="tool small" id="btnUndo" aria-label="تراجع" disabled><svg viewBox="0 0 24 24"><use href="#i-undo"/></svg><span>تراجع</span></button>
+  <button type="button" class="tool small" id="btnSettings" aria-label="الإعدادات والمساعدة"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg><span>المزيد</span></button>
+</nav>
+<div id="dragTip" class="drag-tip" hidden></div>
+<button id="giftBtn" class="gift-btn" type="button" hidden aria-label="مكافأة اليوم"><svg viewBox="0 0 24 24"><use href="#i-gift"/></svg></button>
+<button id="goals" class="goals" type="button" hidden aria-label="الأهداف"></button>
+<button id="reqBtn" class="req-btn" type="button" hidden aria-label="مجلس الرئيس: طلبات السكان"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg><b id="reqN"></b></button>
+<button id="viewBtn" class="view-btn" type="button" hidden aria-label="منظر من فوق" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg><b id="viewTx">٢د</b></button>
+<button id="fpBtn" class="view-btn fp-btn" type="button" hidden aria-label="انزل للشارع بعين الرئيس"><svg viewBox="0 0 24 24"><use href="#i-eye"/></svg><b>الشارع</b></button>
+<button id="fpExit" class="fp-exit" type="button" hidden>ارجع للبناء</button>
+<div id="fpDot" aria-hidden="true" hidden></div>
+<button id="fpAct" class="fp-act" type="button" hidden></button>
+<button id="fpCar" class="fp-car" type="button" hidden></button>
+<div id="fpSpeed" class="fp-speed" hidden><b id="fpKmh">٠</b><span>كم/س</span></div>
+<div id="fpSay" class="fp-say" hidden><b id="fpWho"></b><p id="fpLine"></p></div>
+<button id="civBtn" class="ord-btn civ-btn" type="button" hidden aria-label="البلدية: المرافق والطقس والميزانية"><svg viewBox="0 0 24 24"><use href="#i-bank"/></svg><b id="civN" hidden></b></button>
+<button id="ordBtn" class="ord-btn" type="button" hidden aria-label="الطلبيات والمستودع"><svg viewBox="0 0 24 24"><use href="#i-truck"/></svg><b id="ordN" hidden></b></button>
+<button id="jmBtn" class="jm-btn" type="button" hidden aria-label="جلسة الجمعة: معاريض الناس وخطابات العمال"><svg viewBox="0 0 24 24"><use href="#i-mail"/></svg><b id="jmN" hidden></b></button>
+<button id="alertBtn" class="alert-btn" type="button" hidden aria-label="حادث في المدينة"><svg viewBox="0 0 24 24"><use id="alertIcon" href="#i-fire"/></svg><b id="alertN" hidden></b></button>
+<div id="medalPop" class="medal-pop" hidden aria-live="polite"></div>
+
+<div id="menu" class="overlay menu">
+  <div class="menu-card">
+    <p class="eyebrow">ابنِ مدينتك من أرض فاضية</p>
+    <h1>حياة واقعية</h1>
+    <p class="lead">مدّ الطرق، وخل عمالك الأربعة يبنون البيوت والعماير والمدارس، وطوّر مركز المدينة ووسّعها بالأراضي اللي حولها، وراقبها تعيش ليلها ونهارها.</p>
+    <label for="cityInput" class="lbl">اسم مدينتك</label>
+    <input id="cityInput" type="text" maxlength="22" value="مدينتي" autocomplete="off">
+    <label for="mayorInput" class="lbl">اسمك يا رئيس المدينة</label>
+    <input id="mayorInput" type="text" maxlength="18" placeholder="اكتب اسمك" autocomplete="off">
+    <div class="menu-actions">
+      <button id="btnNew" type="button" class="btn gold big">مدينة جديدة</button>
+      <button id="btnContinue" type="button" class="btn big" hidden>كمّل مدينتك</button>
+    </div>
+    <div class="menu-modes">
+      <button id="btnMissions" type="button" class="btn mode-btn"><svg viewBox="0 0 24 24"><use href="#i-flag"/></svg><b>المهمات</b><span id="msStars"></span></button>
+      <button id="btnChallenge" type="button" class="btn mode-btn"><svg viewBox="0 0 24 24"><use href="#i-trophy"/></svg><b>التحدي</b><span id="chBest"></span></button>
+    </div>
+    <button id="btnRun" type="button" class="btn wide run-btn" hidden></button>
+    <button id="btnHow" type="button" class="link">كيف ألعب؟</button>
+    <p id="saveNote" class="note"></p>
+  </div>
+</div>
+
+<div id="help" class="overlay panel" hidden role="dialog" aria-labelledby="helpTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="helpTitle">كيف تلعب «حياة واقعية»</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <ol class="steps">
+      <li><b>الطرق أولاً.</b> اختر «طريق» وتطلع دائرة عند آخر الطريق: اسحبها بإصبعك ترسم الطريق، والمس أي مكان تنقلها له، والسحب بأي مكان ثاني يحرك الخريطة. والطريق ينبني مع أعمدة الإنارة تلقائياً وتنور بالليل. أي طريق ما يوصل لمدخل المدينة يطلع لونه أحمر، وما ينفع تبني جنبه.</li>
+      <li><b>الهدم والتراجع.</b> في «هدم» المس المبنى. والطريق: المسه تطلع دائرة حمراء، اسحبها عليه تهدمه أو المسها تهدم مربع واحد. وزر «تراجع» يرجع آخر شي سويته ويرجع فلوسه.</li>
+      <li><b>البناء.</b> اختر «بناء» ثم المبنى، ويطلع شكله في نص الشاشة جنب أقرب طريق. اسحبه بإصبعك لمكانه أو المس الأرض وينتقل لها: أخضر يعني ينفع، أحمر يعني فيه مشكلة ومكتوب السبب. واضغط ✓ فوقه أو «ابنِ» عشان تبني، و✕ تلغي. والسحب بره المبنى يحرك الخريطة.</li>
+      <li><b>العمال الأربعة.</b> كل مبنى يمر عليهم بالترتيب: <b>سالم</b> يصب الأساس مع خلاطة الخرسانة، <b>مبارك</b> يرفع الهيكل، <b>فهد</b> يمدد الكهرباء، <b>ناصر</b> يمدد الموية. كل واحد يشتغل على مبنى واحد بوقته، فلو بنيت كثير يصير طابور.</li>
+      <li><b>مركز المدينة والترقيات.</b> ابنِ مركز المدينة (مبنى واحد بس) وطوّره لين المستوى ٨. كل مستوى يفتح ترقية المباني الثانية لمستوى أعلى لين المستوى ٥، ومع كل ترقية يكبر المبنى ويتغير شكله ويزيد سكانه أو تغطيته. العمال يطورون بوقت، والجواهر تخلّص أي بناء أو ترقية فوراً.</li>
+      <li><b>الأراضي المجاورة.</b> حول مدينتك خمس أراضي للبيع: غرب وشرق وشمال وشمال غرب وشمال شرق، والطريق السريع يبقى جنوب. أول أرض تنفتح لما يوصل مركز المدينة المستوى ٢، والثانية مع المستوى ٤، وأرضين مع المستوى ٦، والأخيرة مع المستوى ٧. المس الأرض أو لوحة «للبيع» وتشوف السعر، والحبل الذهبي حولها يعني تقدر تشتريها الحين. لازم تكون ملاصقة لأرض عندك، وكل أرض أغلى من اللي قبلها. إذا اشتريتها تطلع من الرمل خضراء وتنضم لمدينتك، ومد لها طريق من شوارعك.</li>
+      <li><b>مكتب البلدية والمخططات.</b> مع مركز المدينة م٢ ينفتح «مكتب البلدية». ابنِه والمسه وشغّل مقاول البلدية براتب يومي. أي أرض تشتريها يخططها لك: يمسحها، يمد شوارعها على حساب الخزينة، ويقسمها قطع ملونة: الأصفر سكني، الأحمر تجاري، البنفسجي صناعي، والأزرق مرافق عامة تبني فيها خدماتك. الأهالي يبنون بأنفسهم بيوتهم ومحلاتهم وورشهم ومصانعهم لما المدينة تحتاجها، والبلدية تاخذ ثمن القطعة ونصيبها من الإيجار والدخل. الورش والمصانع تعطي وظائف ودخل، بس صوتها يزعج البيوت القريبة. المس أي قطعة فاضية تغيّر نوعها.</li>
+      <li><b>جلسة الجمعة.</b> اسم اليوم جنب الساعة، والجمعة تجي كل ٧ أيام. كل جمعة من ٨ الصبح لين ١٢ الظهر يتجمع الناس قدام مكتب البلدية: شكاوى الأهالي، خطابات العمال، طلبات تراخيص البناء، وطلبات التجار. افتحها من الزر الذهبي، وكل خيار مكتوب تحته وش يصير لو اخترته. لو رحت بالرئيس للمكتب وقت الجلسة تفرّحهم مرة ونص ويكسب خبرة. العمال ياخذون صباح الجمعة إجازة: يجون المكتب بخطاباتهم ويصلّون الجمعة، ويرجعون للشغل الساعة ١ الظهر. واللي ما ترد عليه يبقى لين الجمعة الجاية وبعدها يزعل صاحبه.</li>
+      <li><b>الجسور والأنفاق.</b> في «طريق» اختر «جسر» (مع مركز المدينة م٣) أو «نفق» (م٤)، والمس طريق واسحب الدائرة لطريق ثاني بخط مستقيم، أو المس الطرفين. الجسر يمر فوق البيوت والشوارع اللي بينهم، والنفق يمر تحت أي شي. كل طرف يحتاج منحدر مربعين فاضيين أو طريق مستقيم، والعماير ومركز المدينة أعلى من الجسر. السيارات تطلع وتنزل بدون إشارات، والناس يمشون على الجسر بس، والنفق للسيارات.</li>
+      <li><b>المعالم الأسطورية.</b> ست معالم، كل واحد مرة وحدة في المدينة: قلعة التأسيس وبرج الماء (مع مركز المدينة م٥)، الجامع الكبير وبرج السحاب (م٦)، الاستاد الكبير وواحة المدينة (م٧). تنبني بالفلوس والجواهر، والعمال يبنونها مثل باقي المباني. كل معلم يخدم المدينة كلها: القلعة تغطي الأمان والحريق، الجامع حاجة المسجد، الاستاد الرياضة، الواحة المساحات الخضراء، برج السحاب يزيد الإيجار والمحلات، وبرج الماء يسرّع السباكة. وكلها تجيب زوار بباصات سياحية ودخل سياحة كل ساعة. ومع مركز المدينة م٨ تنور المعالم السماء بالليل.</li>
+      <li><b>طلبات السكان ومجلس الرئيس.</b> بين فترة وفترة تجيك عايلة بطلب يطلع فوق بيتها: حديقة أو مدرسة أو مسجد قريب، أو تطوير البيت، أو جيران حولهم، أو يعزمون الرئيس على عرس أو قهوة. الطلبات كلها في «مجلس الرئيس» (الزر اللي فيه فقاعة كلام على اليسار) مع الوقت الباقي والمكافأة، وزر كل طلب يسوي المطلوب على طول: «ابنِ مدرسة» يفتح البناء عند بيتهم، و«زُرهم» يمشّي الرئيس لهم. لبّ الطلب في وقته وتاخذ فلوس وخبرة للرئيس والحي ينبسط، والعزايم تلبيها لما يمشي الرئيس لبيتهم. ولو تأخرت يزعلون فترة، والاعتذار يزعّلهم أقل.</li>
+      <li><b>المهمات والتحدي.</b> من القائمة الرئيسية: «المهمات» عشر مراحل، كل وحدة لها قصة وأهداف، وكل ما خلصتها أسرع أخذت نجوم أكثر (لين ٣)، وتنفتح اللي بعدها. و«التحدي» عشرة أيام من أرض فاضية تبني فيها أكبر مدينة وتكسر رقمك القياسي، ومعه تحدي يومي يتغير كل يوم. الأهداف تطلع لك على اليسار وأنت تلعب، وجواهر المهمات والتحدي تنحفظ لك وتوصل لمدينتك الحرة أول ما ترجع لها. ومدينتك الحرة ما تتأثر، كل وضع له حفظه.</li>
+      <li><b>خبرة العمال ومهارات الرئيس.</b> كل مرحلة يخلصها عامل تعطيه خبرة، ومع كل مستوى يصير أسرع ٥٪ لين المستوى ١٠ «أسطورة»، وتشوف مستواه على دائرته فوق. والرئيس كل ما قص أشرطة وحضر مواقف يكسب خبرة، وكل ٥٠ خبرة نقطة مهارة. وزّع النقاط من «مهارات الرئيس» على ثلاث فروع: البناء (زيارة أقوى، عقود أوفر، تدريب العمال)، والاقتصاد (إيجار ومحلات وسياحة)، والناس (فرحة أكبر، طوارئ أسرع، حوادث أقل). كل مهارة تحتاج اللي قبلها في فرعها، وزر «وزّع» يصرف كل نقاطك دفعة وحدة، وتقدر تعيد التوزيع بجواهر. ولما تتعلم كل المهارات، كل نقطة زايدة تصير جوهرتين.</li>
+      <li><b>حوادث المدينة.</b> لما تكبر المدينة يصير فيها أحياناً مريض يحتاج إسعاف، أو سرقة في محل، أو حريق. أقرب مستشفى أو مركز شرطة أو دفاع مدني يرسل سيارته بالصفارة، ولو وصلت في الوقت ينحل الموقف وتاخذ أوسمة. وإذا ما فيه مركز يوصل أو تأخرت: المريض تطلع عايلته من البيت، والحرامي ياخذ من الخزينة، والحريق يحرق المبنى ويوقفه لين يرممه العمال. الحوادث أقل في الأحياء اللي تغطيها الخدمات، والزر الأحمر على اليسار يوديك للحادث، وتقدر تقفلها من الإعدادات.</li>
+      <li><b>مكافأة اليوم والأوسمة.</b> كل يوم تفتح فيه اللعبة تاخذ مكافأة، وإذا جيت أيام ورا بعض تكبر السلسلة واليوم السابع فيه صندوق كبير. وكل إنجاز في مدينتك يعطيك وسام وجواهر. شوفها من «المزيد» ثم «الأوسمة والمواسم».</li>
+      <li><b>المواسم.</b> في رمضان تنزل الفوانيس في الشوارع ويطلع هلال فوق مركز المدينة، ومدفع الإفطار يضرب وقت المغرب، والمكافأة اليومية دبل. وفي العيدين ويوم التأسيس واليوم الوطني ألعاب نارية بالليل وزينة وإنارة بلون المناسبة وعيدية جواهر. تقدر تجرب زينة أي موسم من صفحة الأوسمة.</li>
+      <li><b>رئيس المدينة (أنت).</b> المس نجمتك الذهبية فوق يمين. حرّكه باللمس أو بالعصا أو اطلب سيارته، أو خله يتجول لحاله. كل مبنى يخلص يجيه شريط أحمر: الرئيس يقص الشريط ويفتتحه وتاخذ مكافأة ويسعد الحي. ولما يوقف عند موقع بناء يشتغل العمال أسرع مرة ونص (وأكثر مع مهارة «زيارة المشرف»). وكل ما كبرت المدينة وافتتحت أكثر تترقى من رئيس بلدية فرعية لين أمين المنطقة.</li>
+      <li><b>الخلاطة والزحمة.</b> الخلاطة تجي من الطريق السريع وتمشي مع السيارات، فلو الطرق زحمة أو الإشارات كثيرة تتأخر وتأخر الأساس.</li>
+      <li><b>السكان والفلوس.</b> البيوت والعماير يسكنها ناس يدفعون إيجار كل ساعة. الخدمات تصرف مصاريف تشغيل. شوف الدخل الصافي تحت فلوسك.</li>
+      <li><b>السعادة.</b> كل خدمة تغطي دائرة حولها. البيت اللي تغطيه صحة وتعليم وأمان ومسجد وتسوّق ورياضة وحديقة ودفاع مدني يمتلي ويدفع أكثر. المس أي بيت وتشوف وش ناقصه. ولازم وظائف كافية من المحلات والسوق والخدمات.</li>
+      <li><b>التغطية والتقرير.</b> لما تختار خدمة في «بناء» تطلع ماسات فوق البيوت: الأخضر مغطى والأحمر محتاجها. والمس الفلوس أو السكان فوق (أو زر الرسم البياني) يطلع لك التقرير: الدخل والمصاريف ونسبة تغطية كل خدمة وأكثر شي ناقص.</li>
+      <li><b>المرور.</b> السيارات تمشي على اليمين وتوقف عند الإشارات. الصبح والعصر وقت الدوام فيه زحمة، والناس يمشون للمسجد وقت الصلاة وللحديقة العصر.</li>
+      <li><b>حماية مدينتك.</b> مدينتك تنحفظ لحالها على جهازك، وفي حسابك لما تلعب من رابط اللعبة. وفوقها تنحفظ نسخ احتياطية تلقائية: أول كل جلسة، وكل عشر دقايق لعب، وقبل أي شي يبدّل المدينة. من «المزيد» ← «حفظ مدينتك» تقدر ترجع لأي نسخة، أو تحفظ مدينتك في ملف أو رمز وترجّعها منه في أي جهاز أو في تطبيق الأندرويد.</li>
+      <li><b>خرائط المدينة.</b> زر «خرائط» تحت يلوّن المدينة: السعادة، ووين توصل كل خدمة (صحة، تعليم، أمان، دفاع مدني، مساجد، تسوّق، رياضة، حدائق)، والزحمة، وإزعاج الصناعة، وحال المزارع والمصانع. الدبابيس فوق البيوت تقولك مين ناقصه شي، والزر تحت الخريطة يوديك له أو يبني اللي يغطيه.</li>
+      <li><b>الإنتاج والطلبيات.</b> مزرعة النخيل ومزرعة الألبان ومصنع التمور تبنيها من «بناء» ← «إنتاج»، وورش الأهالي ومصانعهم في المنطقة الصناعية تنتج أثاث وبلك، وكلها تعبي مستودع المدينة كل ساعة بدون ما تسوي شي. التجار من مدن المملكة يطلبون منها، وتسلّم الطلبية من زر الشاحنة على اليسار وتاخذ فلوس وخبرة وأحياناً جوهرة. لما يمتلي المستودع يوقف الإنتاج، ومستودعات الأهالي تكبّره.</li>
+      <li><b>الصعوبة.</b> من «المزيد» تختار «ذكي» أو «سهل» أو «عادي» أو «صعب». «ذكي» هو الأصل: مع بداية كل يوم يقرأ لعبك ويحرك كل جانب لحاله (الفلوس، الناس، الحوادث، الطلبات)، يشد وين أنت مرتاح ويخف وين تتعثر، لين «صعب» بالكثير، وما يشد عليك بشي وأنت متعثر في شي ثاني، ويكتب في السجل وش غيّر وليش. في الصعب المصاريف أعلى والإيجار أقل، والمعالم ما تغني عن الخدمات القريبة، وكل خدمة أساسية ناقصة (صحة، تعليم، أمان، دفاع مدني) تزعل الناس، والحوادث أكثر ووقتها أقصر، وتاخذ خبرة أكثر. التغيير يمشي بالتدريج خلال يوم من وقت اللعب، والمهمات لها توازنها الخاص.</li>
+      <li><b>قائمة البناء بأقسام.</b> فوق المباني خمسة أقسام: سكن، تجارة، خدمات، ترفيه، معالم. فيها نسخ صغيرة أرخص للأحياء البعيدة: «مستوصف» بدل المستشفى، و«روضة» بدل المدرسة، و«بقالة»، و«ملعب حي». و«ملعب كورة» بمدرجات وكشافات، و«ملاهي» بعجلة دوارة ودوامة خيول، وكلهم يغطون الرياضة ويجيبون زوار يدفعون.</li>
+      <li><b>شارع بنخيل ودوار وممشى.</b> من «طريق»: «نخيل» تسحب دائرته على طريق موجود أو أرض فاضية ويصير شارع بجزيرة نخيل، والبيوت اللي عليه تفرح أكثر. «دوار» تلمس فيه تقاطع ويصير دوار بنافورة والسيارات تلف حوله بدون إشارات، والمسه مرة ثانية يرجع تقاطع. «ممشى» ممر للناس بأشجار ودكك، ما تمشي فيه سيارات، ويغطي المساحات الخضراء للبيوت اللي حوله، والناس يتمشون فيه العصر.</li>
+      <li><b>الرسائل والخطوة الجاية.</b> المهم بس يطلع لك سطر صغير تحت فوق الأدوات ويختفي، والمسه يوديك للمكان. والباقي (طلبات الأهالي، أخبار المقاول، الإسعاف والشرطة) يروح لـ«سجل الأحداث» في التقرير، وعدده يطلع على زر التقرير. ومكافأة اليوم والأوسمة ما تفتح لحالها: يلمع زرها وتفتحها متى ما بغيت. وعلى اليسار بطاقة «الخطوة الجاية» تقول لك وش أنفع شي تسويه الحين، والمسها تفتح لك الأداة أو المكان، والشرطة «–» اللي بزاويتها تصغّرها لعلم صغير. وتقدر تخلي كل الرسائل تطلع من «المزيد» ← الرسائل ← «كلها».</li>
+      <li><b>الشاشة.</b> فوق يمين: نجمتك الذهبية، والفلوس وتحتها الدخل بالساعة، والجواهر، والسكان وتحتهم السعادة. وتحتها دوائر العمال الملونة: المس أي واحد يطلع لك وش يسوي والكاميرا تتبعه. وعلى اليسار الساعة واليوم: المسها تغيّر سرعة الوقت أو توقفه. ولوحة المبنى تطلع صغيرة تحت، اسحب مقبضها لفوق تكبر ولتحت تسكّرها. ولو متصفحك يسمح، شغّل الشاشة الكاملة من «المزيد».</li>
+      <li><b>منظر من فوق (٢د).</b> الزر اللي يمين الشاشة تحت العمال يقلب بين المنظر المجسم ومنظر من فوق مثل المخطط. كل شي يشتغل في الاثنين: تبني وتمد طرق وتهدم، ومن فوق تطلع أسماء مباني الخدمات.</li>
+<li><b>العمال.</b> المس وجه أي عامل فوق: تقدر تدرّبه مستوى بفلوس (كل مستوى أسرع ٥٪)، وتوظّف معه عامل ثاني وثالث من نفس المهنة، وكل واحد يشتغل بموقع لحاله.</li>
+<li><b>الجوال بالعرض.</b> لف الجوال: الأدوات تصير عمود على اليمين، واللوحات تنفتح جنبها، والمدينة تاخذ باقي الشاشة.</li>
+<li><b>العاصمة والمشاريع العملاقة.</b> مركز المدينة يكمل للمستوى ١٢، وكل مستوى من ٩ يفتح مشروع عملاق بالملايين (المدينة الطبية، محطة القطار، مدينة المعارض، برج العاصمة). تدفعه على ٤ دفعات، وإذا ما كفت الفلوس يوقف الشغل لين تتوفر.</li>
+<li><b>المدينة الكبيرة.</b> كل ساكن فوق الألف له مصاريف خدمات بالساعة، تلقاها في «الإحصائيات».</li>
+<li><b>سوق التصدير والعقود.</b> في «الطلبيات» تبيع أي بضاعة بسعر اليوم (يتغير كل صباح)، وتوقّع عقود مع المدن المجاورة: حمولة كل صباح تطلع لحالها، ومكافأة إذا ما نقص يوم.</li>
+<li><b>المطار يتوسع لحاله.</b> عند ٥٠٠ ساكن يصير إقليمي وعند ١٬٠٠٠ دولي، بدون ما تدفع: زوار أكثر وسعر أعلى في السوق.</li>
+<li><b>موظفين الدولة.</b> من «شؤون البلدية» وظّف مهندس البلدية ومهندس المصانع: يطورون المباني لحالهم وما ينزلون الرصيد عن الحد اللي تحدده.</li>
+<li><b>اللافتات.</b> الموقع اللي ينتظر دوره يطلع عليه دائرة صغيرة بس، واللي شغالين فيه يطلع اسمه ومرحلته. المس أي مبنى تشوف تفاصيله.</li>
+<li><b>الافتتاح.</b> المباني تفتتح لحالها أول ما تخلص وتاخذ مكافأتها. بس المطار ومباني الحكومة (مركز المدينة، مكتب البلدية، الشرطة، الدفاع المدني) تنتظر الرئيس يقص شريطها.</li>
+<li><b>الكهرباء والماء.</b> المدينة الصغيرة يكفيها المولد الأهلي والآبار. إذا كبرت ابنِ «محطة كهرباء» و«محطة مياه» من «مرافق»، وكل محطة لازم تكون على طريق. البيت اللي بدون كهرباء أو ماء ينزل رضاه، والمحل المطفي دخله النص. الأحياء القديمة تتغذى أول.</li>
+<li><b>المواسم والطقس.</b> السنة ٤٨ يوم بأربع مواسم. المطر يزيد الماء ويفرّح الناس، الغبار يبطّئ البناء ويقلل الزوار، والحر يسحب كهرباء أكثر.</li>
+<li><b>الميزانية.</b> من زر «شؤون البلدية» (يسار الشاشة) تحدد نسبة الضريبة: أعلى = دخل أكثر ورضا أقل. وتقدر تاخذ قرض يتسدد على ١٠ أيام بفائدة ١٥٪، وكل ٧ أيام يطلع لك كشف حساب.</li>
+<li><b>التضاريس.</b> الأراضي اللي للبيع فيها بحيرات وجبال وأودية. البحيرة والجبل ما ينبني عليهم ولا يمر طريق، والوادي يمر فوقه طريق بس. «الكورنيش» ينبني جنب البحيرة.</li>
+<li><b>انزل للشارع.</b> زر «الشارع» يمين الشاشة ينزلك لعين الرئيس: العصا تمشي فيك، وسحب الشاشة يلف نظرك. ما تقدر تمشي عبر المباني. «ارجع للبناء» يرجعك فوق.</li>
+<li><b>السواقة.</b> في الشارع اضغط «اطلب السيارة»، وإذا وصلت يركب الرئيس وتسوق أنت: العصا لقدام تمشي، ولورا تفرمل ثم ترجع، ويمين ويسار تلف. السيارة تمشي على الأسفلت بس، والسيارات اللي قدامك توقفك، والإشارة الحمراء تنحسب عليك. «انزل» إذا وقفت.</li>
+<li><b>ادخل المباني.</b> قرّب من باب أي مبنى يطلع لك زر «ادخل»: مسجد، بيت، محل، بلدية، مدرسة، مستوصف. تتمشى داخل وتطلع من الباب.</li>
+<li><b>كلّم الناس.</b> قرّب من أي شخص بالشارع أو داخل مبنى وطالعه، يطلع زر «كلّم». كلامهم من حال المدينة الفعلي: اللي ناقص حيّهم، الزحمة، الوظائف.</li>
+<li><b>الكاميرا.</b> بإصبع واحد تحرك الخريطة في كل الأدوات، وبإصبعين تكبّر وتلف. وإذا سحبت الطريق أو المبنى لطرف الشاشة تمشي الخريطة معه. على الكمبيوتر: الزر الأيمن للف، والعجلة للتكبير، وWASD للتحريك.</li>
+    </ol>
+    <p class="note">تقدمك ينحفظ تلقائياً.</p>
+  </div>
+</div>
+
+<div id="daily" class="overlay panel" hidden role="dialog" aria-labelledby="dailyTitle">
+  <div class="panel-card daily-card">
+    <div class="panel-head"><h2 id="dailyTitle">مكافأة اليوم</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <p id="dailySub" class="daily-sub"></p>
+    <div id="dailyDays" class="days"></div>
+    <p id="dailyNote" class="hint"></p>
+    <button type="button" id="btnClaim" class="btn gold wide">استلم المكافأة</button>
+  </div>
+</div>
+
+<div id="medals" class="overlay panel" hidden role="dialog" aria-labelledby="medalsTitle">
+  <div class="panel-card medals-card">
+    <div class="panel-head"><h2 id="medalsTitle">الأوسمة والمواسم</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="medalsBody"></div>
+  </div>
+</div>
+
+<div id="missions" class="overlay panel" hidden role="dialog" aria-labelledby="msTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="msTitle">المهمات</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="missionsBody"></div>
+  </div>
+</div>
+
+<div id="brief" class="overlay panel" hidden role="dialog" aria-labelledby="brTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="brTitle"></h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="briefBody"></div>
+  </div>
+</div>
+
+<div id="challenge" class="overlay panel" hidden role="dialog" aria-labelledby="chTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="chTitle">التحدي</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="challengeBody"></div>
+  </div>
+</div>
+
+<div id="result" class="overlay panel" hidden role="dialog" aria-labelledby="resTitle">
+  <div class="panel-card result-card">
+    <div id="resultBody"></div>
+  </div>
+</div>
+
+<div id="majlis" class="overlay panel" hidden role="dialog" aria-labelledby="mjTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="mjTitle">مجلس الرئيس</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="majlisBody"></div>
+  </div>
+</div>
+
+<div id="civic" class="overlay panel" hidden role="dialog" aria-labelledby="civTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="civTitle">شؤون البلدية</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="civicBody"></div>
+  </div>
+</div>
+
+<div id="orders" class="overlay panel" hidden role="dialog" aria-labelledby="ordTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="ordTitle">الطلبيات والمستودع</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="ordersBody"></div>
+  </div>
+</div>
+
+<div id="jumua" class="overlay panel" hidden role="dialog" aria-labelledby="jmTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="jmTitle">جلسة الجمعة</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="jumuaBody"></div>
+  </div>
+</div>
+
+<div id="vault" class="overlay panel" hidden role="dialog" aria-labelledby="vaultTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="vaultTitle">حفظ مدينتك</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="vaultBody"></div>
+    <input type="file" id="vaultFile" accept=".hayah,.json,.txt,text/plain,application/json,application/octet-stream" hidden>
+  </div>
+</div>
+
+<div id="skills" class="overlay panel" hidden role="dialog" aria-labelledby="skillsTitle">
+  <div class="panel-card skills-card">
+    <div class="panel-head"><h2 id="skillsTitle">مهارات الرئيس</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="skillsBody"></div>
+  </div>
+</div>
+
+<div id="settings" class="overlay panel" hidden role="dialog" aria-labelledby="setTitle">
+  <div class="panel-card">
+    <div class="panel-head"><h2 id="setTitle">الإعدادات</h2><button type="button" class="x" data-close aria-label="إغلاق">✕</button></div>
+    <button type="button" id="btnMedals" class="btn gold wide"><svg viewBox="0 0 24 24"><use href="#i-trophy"/></svg>الأوسمة والمواسم</button>
+    <button type="button" id="btnHelp" class="btn wide">كيف ألعب «حياة واقعية»؟</button>
+    <button type="button" id="btnVault" class="btn wide"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg>حفظ مدينتك ونسخها الاحتياطية</button>
+    <div class="set-row" id="diffRow">
+      <span>الصعوبة</span>
+      <div class="seg" role="group" aria-label="الصعوبة">
+        <button type="button" data-diff="3">ذكي</button>
+        <button type="button" data-diff="0">سهل</button>
+        <button type="button" data-diff="1">عادي</button>
+        <button type="button" data-diff="2">صعب</button>
+      </div>
+    </div>
+    <p class="set-hint" id="diffHint"></p>
+    <div class="dax" id="diffAxes" hidden></div>
+    <div class="set-row">
+      <span>جودة الرسوم</span>
+      <div class="seg" role="group" aria-label="جودة الرسوم">
+        <button type="button" data-q="auto">تلقائي</button>
+        <button type="button" data-q="low">خفيفة</button>
+        <button type="button" data-q="mid">متوسطة</button>
+        <button type="button" data-q="high">عالية</button>
+      </div>
+    </div>
+    <p class="set-hint" id="qHint" hidden></p>
+    <div class="set-row" id="fullRow" hidden>
+      <span>الشاشة الكاملة</span>
+      <div class="seg" role="group" aria-label="الشاشة الكاملة">
+        <button type="button" data-full="on">شغّالة</button>
+        <button type="button" data-full="off">مقفلة</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <span>الأصوات</span>
+      <div class="seg" role="group" aria-label="الأصوات">
+        <button type="button" data-sound="on">شغّال</button>
+        <button type="button" data-sound="off">مقفل</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <span>حوادث المدينة</span>
+      <div class="seg" role="group" aria-label="حوادث المدينة">
+        <button type="button" data-inc="on">شغّالة</button>
+        <button type="button" data-inc="off">مقفلة</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <span>الرسائل وقت اللعب</span>
+      <div class="seg" role="group" aria-label="الرسائل وقت اللعب">
+        <button type="button" data-notify="imp">المهم بس</button>
+        <button type="button" data-notify="all">كلها</button>
+      </div>
+    </div>
+    <p class="set-hint">اللي ما يطلع يروح لـ«سجل الأحداث» في التقرير، ويطلع عدده على زر التقرير فوق.</p>
+    <div class="set-row">
+      <span>المدينة</span>
+      <div class="seg">
+        <button type="button" id="btnMenu">القائمة الرئيسية</button>
+        <button type="button" id="btnReset" class="danger">ابدأ من جديد</button>
+      </div>
+    </div>
+    <p class="note">الإصدار <span id="ver"></span>، <span id="saveState"></span></p>
+  </div>
+</div>
+
+<div id="dialog" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="dlgText">
+  <div class="dlg-card">
+    <p id="dlgText"></p>
+    <input id="dlgInput" type="text" maxlength="18" autocomplete="off" hidden>
+    <div class="dlg-actions">
+      <button id="dlgOk" type="button" class="btn danger-fill">تأكيد</button>
+      <button id="dlgNo" type="button" class="btn ghost">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></symbol>
+  <symbol id="i-medic" viewBox="0 0 24 24"><path d="M15.6 3.6a8.6 8.6 0 1 0 0 16.8 7 7 0 1 1 0-16.8z" fill="currentColor"/></symbol>
+  <symbol id="i-siren" viewBox="0 0 24 24"><path d="M6.8 17.2v-4.4a5.2 5.2 0 0 1 10.4 0v4.4z" fill="currentColor"/><rect x="4.8" y="17.6" width="14.4" height="3" rx="1" fill="currentColor"/><path d="M12 2.6v2.6M4.4 6l1.9 1.9M19.6 6l-1.9 1.9M2.6 12.4h2.6M18.8 12.4h2.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9.5L12 4l9 5.5M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3.5 19.5h17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.2 12s3.6-6.4 9.8-6.4S21.8 12 21.8 12s-3.6 6.4-9.8 6.4S2.2 12 2.2 12z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.3 10.8l7.4-4M8.3 13.2l7.4 4"/></g></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3.5v11m0 0l-4.5-4.5M12 14.5l4.5-4.5M4.5 16.5v3h15v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 14.5v-11m0 0L7.5 8M12 3.5L16.5 8M4.5 16.5v3h15v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#10181f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-goto" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8l7.6 2.9v5.8c0 4.8-3.2 8.4-7.6 9.9-4.4-1.5-7.6-5.1-7.6-9.9V5.7z" fill="currentColor"/><path d="M8.6 12.2l2.4 2.4 4.6-4.8" fill="none" stroke="#1a1208" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.5 6.5c0-.6.4-1 1-1h10c.6 0 1 .4 1 1V16h-12z" fill="currentColor"/><path d="M14.5 9h3.6c.4 0 .7.2.9.5l2.2 3.3c.2.2.3.5.3.8V16h-7z" fill="currentColor" opacity=".8"/><circle cx="7" cy="17.2" r="2.1" fill="currentColor" stroke="#1a1208" stroke-width="1.4"/><circle cx="17.4" cy="17.2" r="2.1" fill="currentColor" stroke="#1a1208" stroke-width="1.4"/></symbol>
+  <symbol id="i-dates" viewBox="0 0 24 24"><ellipse cx="8.5" cy="13.5" rx="3.6" ry="5.4" transform="rotate(-24 8.5 13.5)" fill="currentColor"/><ellipse cx="15.5" cy="12" rx="3.6" ry="5.4" transform="rotate(18 15.5 12)" fill="currentColor" opacity=".8"/><path d="M12 4.5c1.2-1.4 3-1.8 4.4-1.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-milk" viewBox="0 0 24 24"><path d="M9 2.8h6v3l2.2 3.4c.2.3.3.6.3 1V20c0 .7-.5 1.2-1.2 1.2H7.7c-.7 0-1.2-.5-1.2-1.2v-9.8c0-.4.1-.7.3-1L9 5.8z" fill="currentColor"/><rect x="8.6" y="12" width="6.8" height="4.6" rx=".8" fill="#1a1208" opacity=".55"/></symbol>
+  <symbol id="i-cookie" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="currentColor"/><g fill="none" stroke="#1a1208" stroke-width="1.3" stroke-linecap="round" opacity=".6"><path d="M12 5.5v13M5.5 12h13M7.4 7.4l9.2 9.2M16.6 7.4l-9.2 9.2"/></g><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="#1a1208" stroke-width="1.2" opacity=".9"/></symbol>
+  <symbol id="i-chair" viewBox="0 0 24 24"><path d="M5 4.5c0-.6.4-1 1-1h12c.6 0 1 .4 1 1v7H5z" fill="currentColor" opacity=".8"/><path d="M3.5 11.5h17v4h-17z" fill="currentColor"/><path d="M5.5 15.5v4.5M18.5 15.5v4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-brick" viewBox="0 0 24 24"><g fill="currentColor"><rect x="2.5" y="5" width="9" height="4.4" rx=".6"/><rect x="12.5" y="5" width="9" height="4.4" rx=".6" opacity=".8"/><rect x="7.5" y="10.4" width="9" height="4.4" rx=".6" opacity=".9"/><rect x="2.5" y="15.8" width="9" height="4.4" rx=".6" opacity=".8"/><rect x="12.5" y="15.8" width="9" height="4.4" rx=".6"/></g></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.3 7.4L12 11.6l7.7-4.2M12 11.6v9.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flat" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M10 10v10" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z" fill="currentColor"/><path d="M4.6 11.4L12 15.3l7.4-3.9M4.6 15.4L12 19.3l7.4-3.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.6 3.6c-.5.4-1.2 0-1.2-.6V16h0A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/><circle cx="8.6" cy="9.6" r="1.2" fill="#1a1208"/><circle cx="12" cy="9.6" r="1.2" fill="#1a1208"/><circle cx="15.4" cy="9.6" r="1.2" fill="#1a1208"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4 8.4 8.4 0 1 0 20 14.6z" fill="currentColor"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="currentColor" opacity=".85"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6" opacity=".75"/><path d="M3 19.5c0-3.6 2.7-6 6-6s6 2.4 6 6z"/><path d="M14.5 19.5c.2-2.6-.6-4.3-1.8-5.4 3.6-.8 7.3.9 7.3 5.4z" opacity=".75"/></g></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.3" fill="currentColor"/><circle cx="15" cy="10" r="1.3" fill="currentColor"/><path d="M8 14.2c1.9 2.4 6.1 2.4 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-ff" viewBox="0 0 24 24"><path d="M4 6v12l8-6zM12 6v12l8-6z" fill="currentColor"/></symbol>
+  <symbol id="i-fff" viewBox="0 0 24 24"><path d="M2 7v10l6-5zM8.5 7v10l6-5zM15 7v10l6-5z" fill="currentColor"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-palm" viewBox="0 0 24 24"><path d="M12 21v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 12C10 8 6 7 3 8c3 0 6 1.5 9 4zM12 12c2-4 6-5 9-4-3 0-6 1.5-9 4zM12 12c-1-4 1-7 4-8-2 2-3 5-4 8zM12 12c1-4-1-7-4-8 2 2 3 5 4 8z" fill="currentColor"/></symbol>
+<symbol id="i-round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="2" fill="currentColor"/><path d="M11 21l2-6-2.5-2 1-5 3.5 3h3M9.5 10.5L7 13M13 15l2.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-road" viewBox="0 0 24 24"><path d="M7.5 21L10 3M16.5 21L14 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 5v2.4M12 10.3v2.6M12 15.8v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-build" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4h1.5M6.5 4L20 7M6.5 4L5 7.5M17 7v4"/><rect x="14.8" y="11" width="4.4" height="3.6"/><path d="M3 21h10M9 21v-6h4v6"/></g></symbol>
+  <symbol id="i-bulldozer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 15h11v-4h-3l-1.5-4H6.5L6 11H4z"/><rect x="3.5" y="15" width="12" height="4.5" rx="2.25"/><path d="M15 12.5l4.5-1.5v8l-4-.5"/></g></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.7 2.6c-.7.3-1 .9-1 1.6v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.2 4.6l1.6 1.2-1.8 3.2-1.9-.6a7.6 7.6 0 0 1-2 1.2l-.4 2H12.3l-.4-2a7.6 7.6 0 0 1-2-1.2l-1.9.6-1.8-3.2 1.6-1.2a7.4 7.4 0 0 1 0-2.4L6.2 9.6 8 6.4l1.9.6a7.6 7.6 0 0 1 2-1.2l.4-2h3.6l.4 2a7.6 7.6 0 0 1 2 1.2l1.9-.6 1.8 3.2-1.6 1.2a7.4 7.4 0 0 1 0 2.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M7 3.5h10l4.5 5.2L12 20.5 2.5 8.7z" fill="currentColor"/><path d="M2.5 8.7h19M9.2 3.5L12 8.7l2.8-5.2M7.6 8.7L12 20.5l4.4-11.8" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.1"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.2" fill="currentColor"/><path d="M4.2 7.2l7.8 5.6 7.8-5.6" fill="none" stroke="#1a1208" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.75 5.75 6.3.8-4.6 4.35 1.15 6.25L12 16.9l-5.6 3.05 1.15-6.25-4.6-4.35 6.3-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7H15.5a5 5 0 0 1 0 10H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 3.5L8.2 7 12 10.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2.6 0)"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><g fill="currentColor"><rect x="4" y="12" width="3.6" height="8" rx="1"/><rect x="10.2" y="7" width="3.6" height="13" rx="1"/><rect x="16.4" y="3.5" width="3.6" height="16.5" rx="1"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V4.6c0-.6.5-1.1 1.1-1.1h7.6l8.3 8.3c.4.4.4 1.1 0 1.6l-7.6 7.6c-.4.4-1.1.4-1.6 0z" fill="currentColor"/><circle cx="8" cy="8" r="1.7" fill="#1a1208"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 9.4h17M3.5 14.8h17M9.2 3.5v17" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="11.2" y="11" width="7.4" height="2.4" rx=".6" fill="currentColor"/><rect x="4.9" y="16.3" width="2.9" height="2.6" rx=".6" fill="currentColor"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.2l5.6-2.4 6.8 2.4L21 3.8v14l-5.6 2.4-6.8-2.4L3 20.2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.6 3.8v14M15.4 6.2v14" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+  <symbol id="i-bridge" viewBox="0 0 24 24"><path d="M2 15.5h20M2 11h20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 15.5V20M19 15.5V20M12 15.5V20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M2 11c4-4.5 16-4.5 20 0" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".7"/></symbol>
+  <symbol id="i-tunnel" viewBox="0 0 24 24"><path d="M3 20V12a9 9 0 0 1 18 0v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 20v-7a5 5 0 0 1 10 0v7z" fill="currentColor" opacity=".85"/><path d="M1.5 20.5h21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="1.6" fill="currentColor"/><rect x="2.5" y="6.5" width="19" height="4" rx="1.2" fill="currentColor" opacity=".85"/><path d="M12 6.5v14" stroke="#1a1208" stroke-width="2"/><path d="M12 6.4c-1.6-3.6-6-3.6-5.2-.9.5 1.4 3.3 1.1 5.2.9zM12 6.4c1.6-3.6 6-3.6 5.2-.9-.5 1.4-3.3 1.1-5.2.9z" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3.5h10v5.2a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v1.6A3.4 3.4 0 0 0 7.4 10M17 5h3v1.6A3.4 3.4 0 0 1 16.6 10" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 13.6V17M8 20.5h8M9.5 17h5v3.5h-5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M3.5 11.2L12 4l8.5 7.2V20a.8.8 0 0 1-.8.8H15v-6h-6v6H4.3a.8.8 0 0 1-.8-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 3.5L12 4.5l4.5 7L21 8l-1.8 10H4.8z" fill="currentColor"/><rect x="4.8" y="18.6" width="14.4" height="2.2" rx=".8" fill="currentColor"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6.5" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.8 8.8L20 18M8.8 15.2L20 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 2.8c.6 3.4 4.2 5.6 4.2 10a4.2 4.2 0 0 1-8.4 0c0-2 .9-3.3 1.9-4.4.2 1.5.9 2.4 1.8 2.6C11 8.6 10.8 5.5 12 2.8z" fill="currentColor"/><path d="M12 21.2a6.4 6.4 0 0 1-6.4-6.4c0-2.6 1.3-4.4 2.6-5.8" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5.5 4.5c3-1.6 5.5 1.6 8.5 0s4.6-.6 5.5 0v8c-.9-.6-2.5-1.6-5.5 0s-5.5-1.6-8.5 0z" fill="currentColor"/></symbol>
+  <symbol id="i-firework" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.5L2.5 20h19z" fill="currentColor"/><path d="M12 9.5v5" stroke="#1a1208" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="#1a1208"/></symbol>
+</svg>
+<script>/*__JS__*/</script>
+</body>
+</html>
